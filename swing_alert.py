@@ -85,7 +85,7 @@ def build_report():
 
 
 def send_ntfy(title, body, priority="default"):
-    topic = os.environ["NTFY_TOPIC"].strip()
+    topic = os.environ["NTFY_TOPIC"].strip().replace("https://ntfy.sh", "").strip("/")
     requests.post(
         f"https://ntfy.sh{topic}",
         data=body.encode("utf-8"),
@@ -96,6 +96,7 @@ def send_ntfy(title, body, priority="default"):
         },
         timeout=15,
     )
+
 
 
 if __name__ == "__main__":
