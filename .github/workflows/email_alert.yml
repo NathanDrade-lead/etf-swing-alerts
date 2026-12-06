@@ -1,0 +1,27 @@
+name: ETF Hybrid Swing Notification
+
+on:
+  schedule:
+    # Runs every Monday at 07:30 UTC (08:30 CET in winter / 09:30 CEST in summer)
+    - cron: "30 7 * * 1"
+  workflow_dispatch: # Click "Run workflow" in the Actions tab anytime to test
+
+jobs:
+  notify-etf-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install yfinance scipy pandas numpy requests
+
+      - name: Run script and send ntfy push
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python swing_alert.py
