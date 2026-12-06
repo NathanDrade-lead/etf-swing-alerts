@@ -87,10 +87,10 @@ def build_report():
 def send_ntfy(title, body, priority="default"):
     raw_secret = os.environ["NTFY_TOPIC"].strip().rstrip("/")
     topic = raw_secret.split("/")[-1]
-    url = f"https://ntfy.sh{topic}"
+    target_url = "https://ntfy.sh" + topic
 
-    requests.post(
-        url,
+    resp = requests.post(
+        target_url,
         data=body.encode("utf-8"),
         headers={
             "Title": title,
@@ -99,8 +99,8 @@ def send_ntfy(title, body, priority="default"):
         },
         timeout=15,
     )
-
-
+    resp.raise_for_status()
+    print("Notification sent successfully!")
 
 
 if __name__ == "__main__":
