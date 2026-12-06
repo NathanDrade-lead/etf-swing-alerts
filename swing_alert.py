@@ -11,9 +11,9 @@ TICKERS = ["BJL8.DE", "ASWJ.DE"]
 WEIGHTS = {"BJL8.DE": 0.70, "ASWJ.DE": 0.30}  # Automatic 70/30 split
 MY_CASH = 100.0                               # Total uninvested cash in Scalable (€)
 MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}      # Whole shares currently owned
-MIN_ORDER_EUR = 100.0
+MIN_ORDER_EUR = 0.0
 FEE_PER_ORDER = 0.99
-TARGET_QUANTILE = 0.25
+TARGET_QUANTILE = 0.25f
 MIN_DAYS_BETWEEN = 5
 
 
