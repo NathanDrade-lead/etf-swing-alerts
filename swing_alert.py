@@ -85,9 +85,12 @@ def build_report():
 
 
 def send_ntfy(title, body, priority="default"):
-    topic = os.environ["NTFY_TOPIC"].strip().replace("https://ntfy.sh", "").strip("/")
+    raw_secret = os.environ["NTFY_TOPIC"].strip().rstrip("/")
+    topic = raw_secret.split("/")[-1]
+    url = f"https://ntfy.sh{topic}"
+
     requests.post(
-        f"https://ntfy.sh{topic}",
+        url,
         data=body.encode("utf-8"),
         headers={
             "Title": title,
@@ -96,6 +99,7 @@ def send_ntfy(title, body, priority="default"):
         },
         timeout=15,
     )
+
 
 
 
