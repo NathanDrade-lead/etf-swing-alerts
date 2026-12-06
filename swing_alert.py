@@ -22,10 +22,10 @@ def build_report():
     ytd_start = pd.Timestamp(year=today.year, month=1, day=1)
     start_date = (ytd_start - pd.DateOffset(months=6)).strftime("%Y-%m-%d")
 
-    lines = [
+    lines = []
         f"Window: {start_date} to {today.strftime('%Y-%m-%d')}",
         f"Total Uninvested Cash: €{MY_CASH:.2f} (70/30 split)\n"
-    ]
+    
     urgent_alerts = []
 
     for t in TICKERS:
@@ -83,7 +83,7 @@ def build_report():
     title = (
         f"ACTION: {', '.join(urgent_alerts)}"
         if urgent_alerts
-        else f"ETF Swing Check ({today.strftime('%Y-%m-%d')})"
+        else f"ETF Swing Check ({today.strftime('%d.%m.%Y')})"
     )
     priority = "high" if urgent_alerts else "default"
     return title, "\n".join(lines).strip(), priority
