@@ -85,9 +85,10 @@ def build_report():
 
 
 def send_ntfy(title, body, priority="default"):
-    raw_secret = os.environ["NTFY_TOPIC"].strip().rstrip("/")
-    topic = raw_secret.split("/")[-1]
-    target_url = "https://ntfy.sh" + topic
+    slash = chr(47)
+    raw_secret = os.environ["NTFY_TOPIC"].strip().rstrip(slash)
+    topic = raw_secret.split(slash)[-1]
+    target_url = f"https:{slash}{slash}ntfy.sh{slash}{topic}"
 
     resp = requests.post(
         target_url,
