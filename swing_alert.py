@@ -20,11 +20,12 @@ MIN_DAYS_BETWEEN = 5
 def build_report():
     today = datetime.today()
     ytd_start = pd.Timestamp(year=today.year, month=1, day=1)
-    start_date = (ytd_start - pd.DateOffset(months=6)).strftime("%Y-%m-%d")
+    start_date = (ytd_start - pd.DateOffset(months=6)).strftime("%d.%m.%Y")
 
-    lines = []
-        f"Window: {start_date} to {today.strftime('%Y-%m-%d')}",
+    lines = [
+        f"Window: {start_date} to {today.strftime('%d.%m.%Y')}",
         f"Total Uninvested Cash: €{MY_CASH:.2f} (70/30 split)\n"
+        ]
     
     urgent_alerts = []
 
