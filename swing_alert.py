@@ -23,13 +23,16 @@ def build_report():
     start_date = (ytd_start - pd.DateOffset(months=6)).strftime("%Y-%m-%d")
 
     lines = [
-        f"Window: {start_date} to {today.strftime('%Y-%m-%d')}",
-        f"Total Uninvested Cash: €{MY_CASH:.2f} (70/30 split)\n"
+        f"📅 {start_date} → {today.strftime('%d.%m.%Y')} | Pool: **€{MY_CASH:.2f}**\n"
     ]
     urgent_alerts = []
 
     for t in TICKERS:
         df = yf.download(t, start=start_date, interval="1d", progress=False)
+        if df.empty or "Close" not in df:
+            lines.append(f"**{t}**: ⚠️ Price data unavailable\n")
+            continue
+
         closes = df["Close"].squeeze().dropna()
         prices = closes.values
         current_price = float(prices[-1])
@@ -50,46 +53,66 @@ def build_report():
         cash = MY_CASH * WEIGHTS.get(t, 0.5)
         shares = MY_SHARES.get(t, 0)
 
+        # Calculate percentage distance to targets & net swing profit after fees
+        dist_buy = ((buy_low - current_price) / current_price) * 100
+        dist_sell = ((sell_high - current_price) / current_price) * 100
+
         if shares > 0 and current_price >= sell_high:
             gross = shares * current_price
             fee = 0.0 if gross >= 250.0 else FEE_PER_ORDER
-            action = f"SELL NOW: {shares} sh @ €{sell_high:.2f} (Fee €{fee:.2f})"
+            action = f"SELL NOW: **{shares} sh @ €{sell_high:.2f}** (Fee €{fee:.2f})"
             urgent_alerts.append(f"{t} SELL HIT")
+            plan_shares = shares
         elif shares > 0:
             gross_target = shares * sell_high
             fee = 0.0 if gross_target >= 250.0 else FEE_PER_ORDER
-            action = f"HOLD -> Sell Limit {shares} sh @ €{sell_high:.2f} (Est. Fee €{fee:.2f})"
+            action = f"HOLD → Sell Limit **{shares} sh @ €{sell_high:.2f}** (Fee €{fee:.2f})"
+            plan_shares = shares
         elif cash >= MIN_ORDER_EUR:
             est_shares = int(cash // buy_low)
             fee = 0.0 if (est_shares * buy_low) >= 250.0 else FEE_PER_ORDER
             final_shares = int((cash - fee) // buy_low)
+            plan_shares = final_shares
             if current_price <= buy_low and final_shares >= 1:
-                action = f"BUY NOW: {final_shares} sh @ €{buy_low:.2f} (Fee €{fee:.2f})"
+                action = f"BUY NOW: **{final_shares} sh @ €{buy_low:.2f}** (Fee €{fee:.2f})"
                 urgent_alerts.append(f"{t} BUY HIT")
             elif final_shares >= 1:
-                action = f"SET BUY LIMIT: {final_shares} sh @ €{buy_low:.2f} (360d EIX)"
+                action = f"SET BUY LIMIT: **{final_shares} sh @ €{buy_low:.2f}** (360d EIX)"
             else:
-                action = f"WAIT: Allocated €{cash:.2f} too low for 1 sh"
+                action = f"WAIT: Bucket €{cash:.2f} too low for 1 sh"
         else:
             needed = MIN_ORDER_EUR - cash
-            action = f"STACK CASH: Need +€{needed:.2f} in bucket for €{MIN_ORDER_EUR:.0f} min"
+            plan_shares = 0
+            action = f"STACK CASH: Need +€{needed:.2f} for €{MIN_ORDER_EUR:.0f} min"
+
+        # Estimate net profit of a full buy-low -> sell-high cycle
+        if plan_shares > 0:
+            buy_fee = 0.0 if (plan_shares * buy_low) >= 250.0 else FEE_PER_ORDER
+            sell_fee = 0.0 if (plan_shares * sell_high) >= 250.0 else FEE_PER_ORDER
+            net_profit = (plan_shares * (sell_high - buy_low)) - (buy_fee + sell_fee)
+            profit_str = f"Est. Net Swing: **€{net_profit:+.2f}**"
+        else:
+            profit_str = "Est. Net Swing: —"
+
+        status_icon = "🚨" if any(t in alert for alert in urgent_alerts) else "⏳"
 
         lines.append(
-            f"{t} ({int(WEIGHTS[t]*100)}%): €{current_price:.2f} (Buy €{buy_low:.2f} / Sell €{sell_high:.2f})\n"
-            f"  Bucket Cash €{cash:.2f} | Sh {shares}\n"
-            f"  -> {action}\n"
+            f"**{t}** ({int(WEIGHTS[t]*100)}%) — Now: **€{current_price:.2f}**\n"
+            f"• Buy: **€{buy_low:.2f}** ({dist_buy:+.1f}%) | Sell: **€{sell_high:.2f}** ({dist_sell:+.1f}%)\n"
+            f"• Bucket: €{cash:.2f} | Sh: {shares} | {profit_str}\n"
+            f"• {status_icon} {action}\n"
         )
 
     title = (
-        f"ACTION: {', '.join(urgent_alerts)}"
+        f"🚨 ACTION: {', '.join(urgent_alerts)}"
         if urgent_alerts
-        else f"ETF Swing Check ({today.strftime('%Y-%m-%d')})"
+        else f"ETF Swing Check • {today.strftime('%d.%m.%Y')}"
     )
-    priority = "high" if urgent_alerts else "default"
+    priority = "high" if urgent_alerts else "low"
     return title, "\n".join(lines).strip(), priority
 
 
-def send_ntfy(title, body, priority="default"):
+def send_ntfy(title, body, priority="low"):
     slash = chr(47)
     raw_secret = os.environ["NTFY_TOPIC"].strip().rstrip(slash)
     topic = raw_secret.split(slash)[-1]
@@ -102,6 +125,7 @@ def send_ntfy(title, body, priority="default"):
             "Title": title,
             "Priority": priority,
             "Tags": "chart_with_upwards_trend",
+            "Markdown": "yes",
         },
         timeout=15,
     )
