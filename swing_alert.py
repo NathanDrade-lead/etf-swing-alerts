@@ -102,11 +102,10 @@ def build_report():
             f"• Bucket: €{cash:.2f} | Sh: {shares} | {profit_str}\n"
             f"• {status_icon} {action}\n"
         )
-
     title = (
-        f"🚨 ACTION: {', '.join(urgent_alerts)}"
+        f"ACTION: {', '.join(urgent_alerts)}"
         if urgent_alerts
-        else f"ETF Swing Check • {today.strftime('%d.%m.%Y')}"
+        else f"ETF Swing Check | {today.strftime('%d.%m.%Y')}"
     )
     priority = "high" if urgent_alerts else "low"
     return title, "\n".join(lines).strip(), priority
@@ -122,16 +121,15 @@ def send_ntfy(title, body, priority="low"):
         target_url,
         data=body.encode("utf-8"),
         headers={
-            "Title": title,
+            "Title": title.encode("ascii", "ignore").decode("ascii"),
             "Priority": priority,
-            "Tags": "chart_with_upwards_trend",
+            "Tags": "rotating_light" if priority == "high" else "chart_with_upwards_trend",
             "Markdown": "yes",
         },
         timeout=15,
     )
     resp.raise_for_status()
     print("Notification sent successfully!")
-
 
 if __name__ == "__main__":
     title, msg, prio = build_report()
