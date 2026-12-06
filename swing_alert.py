@@ -104,7 +104,7 @@ def send_ntfy(title, body, priority="low"):
         headers={
             "Title": title.encode("ascii", "ignore").decode("ascii"),
             "Priority": priority,
-            "Tags": "rotating_light" if priority == "high" else "chart_with_upwards_trend",
+            "Tags": "bangbang" if priority == "high",
             "Markdown": "yes",
         },
         timeout=15,
