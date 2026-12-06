@@ -13,20 +13,19 @@ MY_CASH = 100.0                               # Total uninvested cash in Scalabl
 MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}      # Whole shares currently owned
 MIN_ORDER_EUR = 0.0
 FEE_PER_ORDER = 0.99
-TARGET_QUANTILE = 0.30
+TARGET_QUANTILE = 0.25
 MIN_DAYS_BETWEEN = 5
 
 
 def build_report():
     today = datetime.today()
     ytd_start = pd.Timestamp(year=today.year, month=1, day=1)
-    start_date = (ytd_start - pd.DateOffset(months=6)).strftime("%d.%m.%Y")
+    start_date = (ytd_start - pd.DateOffset(months=6)).strftime("%Y-%m-%d")
 
     lines = [
-        f"Window: {start_date} to {today.strftime('%d.%m.%Y')}",
+        f"Window: {start_date} to {today.strftime('%Y-%m-%d')}",
         f"Total Uninvested Cash: €{MY_CASH:.2f} (70/30 split)\n"
-        ]
-    
+    ]
     urgent_alerts = []
 
     for t in TICKERS:
@@ -84,7 +83,7 @@ def build_report():
     title = (
         f"ACTION: {', '.join(urgent_alerts)}"
         if urgent_alerts
-        else f"ETF Swing Check ({today.strftime('%d.%m.%Y')})"
+        else f"ETF Swing Check ({today.strftime('%Y-%m-%d')})"
     )
     priority = "high" if urgent_alerts else "default"
     return title, "\n".join(lines).strip(), priority
