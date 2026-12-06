@@ -2,8 +2,8 @@ name: ETF Hybrid Swing Notification
 
 on:
   schedule:
-    # Runs every Monday at 07:30 UTC (08:30 CET in winter / 09:30 CEST in summer)
-    - cron: "30 7 * * 1"
+    # Runs every Monday to friday at 07:30 UTC (08:30 CET in winter / 09:30 CEST in summer)
+    - cron: "30 7 * * 1-5"
   workflow_dispatch: # Click "Run workflow" in the Actions tab anytime to test
 
 jobs:
