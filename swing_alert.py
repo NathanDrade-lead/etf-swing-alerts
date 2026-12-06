@@ -9,7 +9,7 @@ import yfinance as yf
 # --- CONTROL PANEL: UPDATE THESE WHEN YOU DEPOSIT OR AN ORDER FILLS ---
 TICKERS = ["BJL8.DE", "ASWJ.DE"]
 WEIGHTS = {"BJL8.DE": 0.70, "ASWJ.DE": 0.30}  # Automatic 70/30 split
-MY_CASH = 12.50                               # Total uninvested cash in Scalable (€)
+MY_CASH = 100.0                               # Total uninvested cash in Scalable (€)
 MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}      # Whole shares currently owned
 MIN_ORDER_EUR = 100.0
 FEE_PER_ORDER = 0.99
