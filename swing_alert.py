@@ -8,11 +8,10 @@ import yfinance as yf
 
 # --- CONTROL PANEL: UPDATE THESE WHEN YOU DEPOSIT OR AN ORDER FILLS ---
 TICKERS = ["BJL8.DE", "ASWJ.DE"]
-WEIGHTS = {"BJL8.DE": 0.70, "ASWJ.DE": 0.30}         # Automatic 70/30 split
-ANCHORED_BUY_LOW = {"BJL8.DE": 10.26, "ASWJ.DE": 5.99}  # Locked for 6 months (Hybrid rule)
-MY_CASH = 0.0                                      # Total uninvested cash in Scalable (€)
-MY_SHARES = {"BJL8.DE": 6, "ASWJ.DE": 4}             # Whole shares currently owned
-MIN_ORDER_EUR = 0.0
+WEIGHTS = {"BJL8.DE": 0.70, "ASWJ.DE": 0.30}  # Automatic 70/30 split
+MY_CASH = 12.50                               # Total uninvested cash in Scalable (€)
+MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}      # Whole shares currently owned
+MIN_ORDER_EUR = 100.0
 FEE_PER_ORDER = 0.99
 TARGET_QUANTILE = 0.25
 MIN_DAYS_BETWEEN = 5
@@ -35,14 +34,18 @@ def build_report():
         prices = closes.values
         current_price = float(prices[-1])
 
-        # Adaptive Sell High calculated dynamically from YTD + 6M peaks
+        # Dynamic Sell High & Dynamic Buy Low from YTD + 6M peaks and troughs
         peak_idx, _ = find_peaks(prices, distance=MIN_DAYS_BETWEEN)
-        raw_peaks = prices[peak_idx]
-        high_cutoff = np.percentile(raw_peaks, (1 - TARGET_QUANTILE) * 100)
-        sell_high = float(np.mean(raw_peaks[raw_peaks >= high_cutoff]))
+        trough_idx, _ = find_peaks(-prices, distance=MIN_DAYS_BETWEEN)
 
-        # Use your 6-month Anchored Buy Low price
-        buy_low = ANCHORED_BUY_LOW[t]
+        raw_peaks = prices[peak_idx]
+        raw_troughs = prices[trough_idx]
+
+        high_cutoff = np.percentile(raw_peaks, (1 - TARGET_QUANTILE) * 100)
+        low_cutoff = np.percentile(raw_troughs, TARGET_QUANTILE * 100)
+
+        sell_high = float(np.mean(raw_peaks[raw_peaks >= high_cutoff]))
+        buy_low = float(np.mean(raw_troughs[raw_troughs <= low_cutoff]))
 
         cash = MY_CASH * WEIGHTS.get(t, 0.5)
         shares = MY_SHARES.get(t, 0)
@@ -72,7 +75,7 @@ def build_report():
             action = f"STACK CASH: Need +€{needed:.2f} in bucket for €{MIN_ORDER_EUR:.0f} min"
 
         lines.append(
-            f"{t} ({int(WEIGHTS[t]*100)}%): €{current_price:.2f} (Locked Buy €{buy_low:.2f} / Sell €{sell_high:.2f})\n"
+            f"{t} ({int(WEIGHTS[t]*100)}%): €{current_price:.2f} (Buy €{buy_low:.2f} / Sell €{sell_high:.2f})\n"
             f"  Bucket Cash €{cash:.2f} | Sh {shares}\n"
             f"  -> {action}\n"
         )
@@ -80,7 +83,7 @@ def build_report():
     title = (
         f"ACTION: {', '.join(urgent_alerts)}"
         if urgent_alerts
-        else f"ETF Hybrid Check ({today.strftime('%Y-%m-%d')})"
+        else f"ETF Swing Check ({today.strftime('%Y-%m-%d')})"
     )
     priority = "high" if urgent_alerts else "default"
     return title, "\n".join(lines).strip(), priority
