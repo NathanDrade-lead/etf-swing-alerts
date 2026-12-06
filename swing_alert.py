@@ -13,7 +13,7 @@ MY_CASH = 100.0                               # Total uninvested cash in Scalabl
 MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}      # Whole shares currently owned
 MIN_ORDER_EUR = 0.0
 FEE_PER_ORDER = 0.99
-TARGET_QUANTILE = 0.25f
+TARGET_QUANTILE = 0.25
 MIN_DAYS_BETWEEN = 5
 
 
