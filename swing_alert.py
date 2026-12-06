@@ -10,9 +10,9 @@ import yfinance as yf
 TICKERS = ["BJL8.DE", "ASWJ.DE"]
 WEIGHTS = {"BJL8.DE": 0.70, "ASWJ.DE": 0.30}         # Automatic 70/30 split
 ANCHORED_BUY_LOW = {"BJL8.DE": 10.26, "ASWJ.DE": 5.99}  # Locked for 6 months (Hybrid rule)
-MY_CASH = 12.50                                      # Total uninvested cash in Scalable (€)
+MY_CASH = 100.0                                      # Total uninvested cash in Scalable (€)
 MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}             # Whole shares currently owned
-MIN_ORDER_EUR = 100.0
+MIN_ORDER_EUR = 0.0
 FEE_PER_ORDER = 0.99
 TARGET_QUANTILE = 0.25
 MIN_DAYS_BETWEEN = 5
