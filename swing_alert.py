@@ -8,8 +8,9 @@ import yfinance as yf
 
 # --- UPDATE THESE BALANCES WHENEVER YOU DEPOSIT OR AN ORDER FILLS ---
 TICKERS = ["BJL8.DE", "ASWJ.DE"]
-MY_CASH = {"BJL8.DE": 7.45, "ASWJ.DE": 5.05}  # Leftover cash after initial €100 orders
-MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}       # Update once your Buy Limit orders fill
+WEIGHTS = {"BJL8.DE": 0.70, "ASWJ.DE": 0.30}  # Automatic 70/30 split
+MY_CASH = 12.50                               # Total uninvested cash left in Scalable (€)
+MY_SHARES = {"BJL8.DE": 0, "ASWJ.DE": 0}      # Whole shares currently owned
 MIN_ORDER_EUR = 100.0
 FEE_PER_ORDER = 0.99
 TARGET_QUANTILE = 0.25
@@ -21,7 +22,10 @@ def build_report():
     ytd_start = pd.Timestamp(year=today.year, month=1, day=1)
     start_date = (ytd_start - pd.DateOffset(months=6)).strftime("%Y-%m-%d")
 
-    lines = [f"Window: {start_date} to {today.strftime('%Y-%m-%d')}\n"]
+    lines = [
+        f"Window: {start_date} to {today.strftime('%Y-%m-%d')}",
+        f"Total Uninvested Cash: €{MY_CASH:.2f} (70/30 split)\n"
+    ]
     urgent_alerts = []
 
     for t in TICKERS:
@@ -42,7 +46,8 @@ def build_report():
         sell_high = float(np.mean(raw_peaks[raw_peaks >= high_cutoff]))
         buy_low = float(np.mean(raw_troughs[raw_troughs <= low_cutoff]))
 
-        cash = MY_CASH.get(t, 0.0)
+        # Automatically allocate share of total cash based on 70/30 weight
+        cash = MY_CASH * WEIGHTS.get(t, 0.5)
         shares = MY_SHARES.get(t, 0)
 
         if shares > 0 and current_price >= sell_high:
@@ -64,14 +69,14 @@ def build_report():
             elif final_shares >= 1:
                 action = f"SET BUY LIMIT: {final_shares} sh @ €{buy_low:.2f} (360d EIX)"
             else:
-                action = f"WAIT: Cash €{cash:.2f} too low for 1 sh"
+                action = f"WAIT: Allocated €{cash:.2f} too low for 1 sh"
         else:
             needed = MIN_ORDER_EUR - cash
-            action = f"STACK CASH: Need +€{needed:.2f} for €{MIN_ORDER_EUR:.0f} min"
+            action = f"STACK CASH: Need +€{needed:.2f} in bucket for €{MIN_ORDER_EUR:.0f} min"
 
         lines.append(
-            f"{t}: €{current_price:.2f} (Buy €{buy_low:.2f} / Sell €{sell_high:.2f})\n"
-            f"  Cash €{cash:.2f} | Sh {shares}\n"
+            f"{t} ({int(WEIGHTS[t]*100)}%): €{current_price:.2f} (Buy €{buy_low:.2f} / Sell €{sell_high:.2f})\n"
+            f"  Bucket Cash €{cash:.2f} | Sh {shares}\n"
             f"  -> {action}\n"
         )
 
